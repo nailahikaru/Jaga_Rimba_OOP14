@@ -1,44 +1,135 @@
-# TULIS_DI_SINI: nama aplikasi
-
-> Baca `SOAL.md` dulu. Proposal dan Laporan Akhir dikumpulkan di Classroom (bukan di repo). Ganti semua `TULIS_DI_SINI` di berkas ini dan berkas catatan lain. Berkas yang masih memuat
-> `TULIS_DI_SINI` dianggap belum diisi.
+# Misi Jaga Rimba
 
 ## Tautan
 
-- Paket rilis (GitHub Releases, zip yang dapat langsung dijalankan): TULIS_DI_SINI
+- Paket rilis (GitHub Releases, zip yang dapat langsung dijalankan): [Tempel tautan zip GitHub Releases Pos M2 di sini]
 
 ## Kelompok
 
 | Nama | NRP | Akun GitHub |
 |---|---|---|
-| TULIS_DI_SINI | | |
-| | | |
-| | | |
+| Muhammad Hanif Musyafa | 5025251093 | wallaweh |
+| Naila Hikaru | 5025251230 | nailahikaru |
+| Glenn Lucky Tangke Payung | 5025251241 | Frutyy566 |
 
 ## Ide dan pembeda
 
-- Ide dalam satu kalimat: TULIS_DI_SINI
-- Apa yang membuatnya berbeda dari aplikasi serupa lain: TULIS_DI_SINI
+- Ide dalam satu kalimat: Simulasi interaktif berbasis misi (*quest*) pada ekosistem jaring-jaring makanan untuk siswa kelas 5 SD, di mana pengguna memilih organisme sasaran dan tindakan ekologis untuk mengamati efek domino perubahan populasi beserta penjelasan sebab-akibatnya.
+- Apa yang membuatnya berbeda dari aplikasi serupa lain: Berbeda dari kuis daring pilihan ganda (seperti Quizizz/Quizland) yang hanya menguji hafalan "siapa makan siapa" tanpa penjelasan alur sebab-akibat, maupun simulator kompleks seperti MOE Singapore, *Misi Jaga Rimba* menyajikan antarmuka sederhana berbasis misi cerita dengan kunci organisme tertentu dan umpan balik sebab-akibat ramah anak pada setiap langkah.
 
 ## Untuk guru
 
-- Mata pelajaran dan jenjang: TULIS_DI_SINI
-- Tujuan belajar: TULIS_DI_SINI
-- Cakupan materi (dan sumber rujukannya): TULIS_DI_SINI
-- Cara menjalankan dan memakai: TULIS_DI_SINI
+- Mata pelajaran dan jenjang: Ilmu Pengetahuan Alam dan Sosial (IPAS), SD Kelas 5 (Fase C).
+- Tujuan belajar:
+  1. Siswa dapat memprediksi kenaikan atau penurunan populasi suatu organisme ketika organisme lain pada rantai/jaring-jaring makanan diubah jumlahnya.
+  2. Siswa dapat menjelaskan urutan sebab-akibat tidak langsung (*efek domino*) antar-spesies dalam ekosistem.
+  3. Siswa dapat mengenali peran trofik makhluk hidup (produsen, herbivora, karnivora) melalui interaksi visual.
+- Cakupan materi (dan sumber rujukannya): Rantai makanan, jaring-jaring makanan, dan keseimbangan ekosistem. Merujuk pada *Buku Siswa IPAS SD Kelas V Kurikulum Merdeka* (Kemendikbudristek RI, 2021, Bab 2: Harmoni dalam Ekosistem).
+- Cara menjalankan dan memakai:
+  1. Unduh berkas `.zip` dari tautan **Paket rilis** di atas dan ekstrak ke folder lokal di komputer Windows.
+  2. Jalankan berkas `Aplikasi.exe` (tidak memerlukan instalasi Visual Studio).
+  3. Klik **Mulai**, pilih level kesulitan, baca narasi misi di bagian atas layar, lalu klik gambar organisme yang tersedia di kanvas untuk memilih tindakan (**Tambah/Lepasliarkan** atau **Kurangi/Relokasi**) dan amati perubahan populasi serta penjelasannya.
 
 ## Rancangan
 
-Jelaskan singkat arsitektur aplikasi dan pola desain yang dipakai (mis. Strategy untuk penilaian). Tempel diagram kelas (Mermaid)
-yang cocok dengan kode.
+Aplikasi dipisahkan menjadi dua proyek: `Logika` (domain murni tanpa ketergantungan UI) dan `Aplikasi` (antarmuka Windows Forms berbasis satu `FormUtama` dengan perpindahan `UserControl`). Pola *Strategy* diterapkan melalui interface `IPenjelas` (`PenjelasRingkas` dan `PenjelasDetail`) serta `IPenyimpanan` (`PenyimpananJson` dan `PenyimpananMemori`) yang disuntikkan ke `ManajerPermainan` menggunakan *Dependency Injection*.
 
 ```mermaid
 classDiagram
-    class Induk {
+    class Organisme {
         <<abstract>>
+        +string Nama
+        +string JenisMakanan
+        +int Populasi
+        +bool BisaDipilih
+        +HitungDampakSiklus(Ekosistem)* int
+        +ToString() string
     }
-    Induk <|-- TurunanA
-    Induk <|-- TurunanB
+    class Tumbuhan {
+        +HitungDampakSiklus(Ekosistem) int
+    }
+    class Herbivora {
+        +HitungDampakSiklus(Ekosistem) int
+    }
+    class Karnivora {
+        +HitungDampakSiklus(Ekosistem) int
+    }
+    Organisme <|-- Tumbuhan
+    Organisme <|-- Herbivora
+    Organisme <|-- Karnivora
+
+    class AksiEkosistem {
+        <<abstract>>
+        +string NamaAksi
+        +Jalankan(Ekosistem, Organisme)* void
+    }
+    class AksiTambah {
+        +Jalankan(Ekosistem, Organisme) void
+    }
+    class AksiPindah {
+        +Jalankan(Ekosistem, Organisme) void
+    }
+    class AksiKurangi {
+        +Jalankan(Ekosistem, Organisme) void
+    }
+    AksiEkosistem <|-- AksiTambah
+    AksiEkosistem <|-- AksiPindah
+    AksiEkosistem <|-- AksiKurangi
+
+    class IPenjelas {
+        <<interface>>
+        +BuatPenjelasan(Ekosistem, AksiEkosistem, Organisme) string
+    }
+    class PenjelasRingkas {
+        +BuatPenjelasan(Ekosistem, AksiEkosistem, Organisme) string
+    }
+    class PenjelasDetail {
+        +BuatPenjelasan(Ekosistem, AksiEkosistem, Organisme) string
+    }
+    IPenjelas <|.. PenjelasRingkas
+    IPenjelas <|.. PenjelasDetail
+
+    class IPenyimpanan {
+        <<interface>>
+        +Simpan(DataProgres) void
+        +Muat() DataProgres
+    }
+    class PenyimpananJson {
+        +Simpan(DataProgres) void
+        +Muat() DataProgres
+        +Dispose() void
+    }
+    IPenyimpanan <|.. PenyimpananJson
+
+    class Ekosistem {
+        +IReadOnlyList~Organisme~ DaftarOrganisme
+        +TerapkanEfekDomino() void
+    }
+    class Misi {
+        +int IdMisi
+        +string Narasi
+        +IReadOnlyList~string~ KataKunciSorot
+        +Ekosistem EkosistemAwal
+    }
+    class Level {
+        +int NomorLevel
+        +int BintangTerkumpul
+        +IReadOnlyList~Misi~ DaftarMisi
+    }
+    class ManajerPermainan {
+        +event EkosistemDiperbarui
+        +event MisiSelesai
+        +ProsesAksi(AksiEkosistem, Organisme) void
+        +AmbilMisiUlangAcak() Misi
+    }
+
+    Level *-- Misi
+    Misi *-- Ekosistem
+    Ekosistem *-- Organisme
+    ManajerPermainan --> Level
+    ManajerPermainan --> AksiEkosistem
+    ManajerPermainan --> IPenjelas
+    ManajerPermainan --> IPenyimpanan
 ```
 
 TULIS_DI_SINI
@@ -64,7 +155,7 @@ Isi dengan `selesai`, `sebagian`, atau `belum`.
 
 | ID | Persyaratan | Status | Catatan |
 |---|---|---|---|
-| P1-P7 | Produk (ide, pedagogi, dapat dijalankan, progres, etika, uji coba, panduan) | TULIS_DI_SINI | |
+| P1-P7 | Produk (ide, pedagogi, dapat dijalankan, progres, etika, uji coba, panduan) | Sebagian | Ide disetujui, 1 alur belajar berjalan; 30 misi penuh, aset final, dan uji coba pengguna menyusul di M3. |
 | K1-K5 | Enkapsulasi, komposisi/pewarisan, polimorfisme, abstract/interface/DI, exception/life cycle | TULIS_DI_SINI | |
 | K6 | Event | TULIS_DI_SINI | |
 | K7 | Logika murni | TULIS_DI_SINI | |
