@@ -1,49 +1,37 @@
-using Aplikasi.Services;
-using Logika.Contoh;
-
 namespace Aplikasi;
 
-/// <summary>
-/// CONTOH SAJA. Memperlihatkan pola: form disusun lewat kode (tanpa designer), tidak berisi logika
-/// (semuanya di proyek Logika), dan menerima penyimpanan lewat konstruktor kelas logika. Ganti isinya
-/// dengan tampilan aplikasi kelompok Anda; hapus bagian yang memakai Logika.Contoh bersama folder itu.
-/// </summary>
 public class FormUtama : Form
 {
-    private readonly Penghitung _penghitung;
-    private readonly Label _label;
+    private readonly Panel _panelKonten;
 
     public FormUtama()
     {
-        _penghitung = new Penghitung(new PenyimpananBerkas("ProyekAkhirContoh"));
-
-        Text = "Kerangka Proyek Akhir (contoh)";
-        ClientSize = new Size(480, 240);
+        Text = "Misi Jaga Rimba — Simulasi Jaring-Jaring Makanan (IPA SD Kelas V)";
+        ClientSize = new Size(1366, 768);
+        MinimumSize = new Size(1024, 600);
         StartPosition = FormStartPosition.CenterScreen;
+        BackColor = Color.FromArgb(244, 247, 245);
 
-        _label = new Label
+        _panelKonten = new Panel
         {
-            AutoSize = true,
-            Font = new Font("Segoe UI", 18),
-            Location = new Point(30, 40),
-        };
-        var tombol = new Button
-        {
-            Text = "Tambah",
-            Font = new Font("Segoe UI", 14),
-            Size = new Size(160, 52),
-            Location = new Point(30, 130),
-        };
-        tombol.Click += (_, _) =>
-        {
-            _penghitung.Tambah();
-            Perbarui();
+            Dock = DockStyle.Fill,
+            BackColor = Color.Transparent
         };
 
-        Controls.Add(_label);
-        Controls.Add(tombol);
-        Perbarui();
+        Controls.Add(_panelKonten);
     }
 
-    private void Perbarui() => _label.Text = $"Nilai tersimpan: {_penghitung.Nilai}";
+    public void TampilkanLayar(UserControl layarBaru)
+    {
+        ArgumentNullException.ThrowIfNull(layarBaru);
+
+        foreach (Control lama in _panelKonten.Controls)
+        {
+            lama.Dispose();
+        }
+
+        _panelKonten.Controls.Clear();
+        layarBaru.Dock = DockStyle.Fill;
+        _panelKonten.Controls.Add(layarBaru);
+    }
 }
