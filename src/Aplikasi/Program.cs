@@ -1,3 +1,5 @@
+using Logika;
+
 namespace Aplikasi;
 
 internal static class Program
@@ -6,6 +8,12 @@ internal static class Program
     static void Main()
     {
         ApplicationConfiguration.Initialize();
-        Application.Run(new FormUtama());
+
+        IPenyimpanan penyimpanan = new PenyimpananJson("MisiJagaRimba");
+        IPenjelas penjelas = new PenjelasDetail();
+        List<Level> daftarLevel = Level.BuatDaftarLevelAwal();
+        var manajer = new ManajerPermainan(daftarLevel, penjelas, penyimpanan);
+
+        Application.Run(new FormUtama(manajer));
     }
 }

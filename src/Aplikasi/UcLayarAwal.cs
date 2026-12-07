@@ -61,4 +61,17 @@ public class UcLayarAwal : UserControl
             Location = new Point(510, 455),
             BackColor = Color.White
         };
-        btnKeluar.Click += (_, _) => Application
+        btnKeluar.Click += (_, _) => Application.Exit();
+
+        var lblProgres = new Label
+        {
+            Text = $"Total Bintang Terkumpul: {manajer.Progres.TotalBintang} ★  |  Level Terbuka: {manajer.Progres.LevelTerbuka}/3",
+            Font = new Font("Segoe UI", 14, FontStyle.Bold),
+            ForeColor = Color.FromArgb(50, 70, 60),
+            AutoSize = true,
+            Location = new Point(440, 560)
+        };
+
+        Controls.AddRange(new Control[] { lblJudul, lblSub, btnMulai, btnPetunjuk, btnKeluar, lblProgres });
+    }
+}
