@@ -64,16 +64,17 @@ public class ManajerPermainan
         ArgumentNullException.ThrowIfNull(aksi);
         ArgumentNullException.ThrowIfNull(target);
 
-        aksi.Jalankan(MisiAktif.EkosistemAwal, target);
-        PenjelasanTerakhir = _penjelas.BuatPenjelasan(MisiAktif.EkosistemAwal, aksi, target);
+        aksi.Jalankan(MisiAktif.Ekosistem, target);
+        PenjelasanTerakhir = _penjelas.BuatPenjelasan(MisiAktif.Ekosistem, aksi, target);
         EkosistemDiperbarui?.Invoke(this, PenjelasanTerakhir);
     }
 
     public void JalankanSiklus()
     {
         if (MisiAktif == null) throw new InvalidOperationException("Belum ada misi yang aktif.");
+        if (MisiAktif.SiklusBerjalan >= MisiAktif.MaksSiklus) return;
 
-        MisiAktif.EkosistemAwal.TerapkanEfekDomino();
+        MisiAktif.Ekosistem.TerapkanEfekDomino();
         MisiAktif.TambahSiklus();
 
         bool menang = MisiAktif.CekTargetTercapai();
@@ -98,6 +99,12 @@ public class ManajerPermainan
             PenjelasanTerakhir = $"Berhasil! {MisiAktif.DeskripsiTarget} tercapai pada siklus ke-{MisiAktif.SiklusBerjalan}.";
             EkosistemDiperbarui?.Invoke(this, PenjelasanTerakhir);
             MisiSelesai?.Invoke(this, bintang);
+        }
+        else if (MisiAktif.SiklusBerjalan >= MisiAktif.MaksSiklus)
+        {
+            PenjelasanTerakhir = $"Batas {MisiAktif.MaksSiklus} siklus habis sebelum target tercapai.";
+            EkosistemDiperbarui?.Invoke(this, PenjelasanTerakhir);
+            MisiSelesai?.Invoke(this, 0);
         }
         else
         {

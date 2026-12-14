@@ -2,42 +2,50 @@ namespace Logika;
 
 public class Karnivora : Organisme
 {
-    public Karnivora(string nama, string jenisMakanan, int populasiAwal)
-        : base(nama, jenisMakanan, populasiAwal, true)
-    {
-    }
+    private readonly List<string> _daftarJenisMakanan;
 
-    public Karnivora(string nama, string jenisMakanan, int populasiAwal, bool bisaDipilih)
-        : base(nama, jenisMakanan, populasiAwal, bisaDipilih)
-    {
-    }
+    public override string PeranTrofik => "Konsumen Puncak / Karnivora";
+    public override string JenisMakanan => _daftarJenisMakanan.Count == 0
+        ? "Hewan Lain"
+        : string.Join(", ", _daftarJenisMakanan);
 
-    public override string PeranTrofik => "Karnivora (Konsumen II/III)";
+    public IReadOnlyList<string> DaftarJenisMakanan => _daftarJenisMakanan.AsReadOnly();
+
+    public Karnivora(
+        string nama,
+        int populasiAwal,
+        IEnumerable<string> daftarJenisMakanan,
+        bool bisaDipilih,
+        int rasioKonsumsi = 1,
+        int langkahPerubahan = 1)
+        : base(nama, populasiAwal, bisaDipilih, rasioKonsumsi, langkahPerubahan)
+    {
+        _daftarJenisMakanan = daftarJenisMakanan?
+            .Where(m => !string.IsNullOrWhiteSpace(m))
+            .Select(m => m.Trim())
+            .ToList() ?? new List<string>();
+    }
 
     public override int HitungDampakSiklus(Ekosistem ekosistem)
     {
-        IReadOnlyList<Organisme> mangsa = ekosistem.AmbilDaftarMangsa(Nama);
-        IReadOnlyList<Organisme> predatorPuncak = ekosistem.AmbilDaftarPemangsa(Nama);
+        if (ekosistem == null) throw new ArgumentNullException(nameof(ekosistem));
+
+        var mangsa = ekosistem.AmbilDaftarMangsa(Nama);
+        var pemangsa = ekosistem.AmbilDaftarPemangsa(Nama);
 
         int totalMangsa = mangsa.Sum(m => m.Populasi);
-        int totalPredatorPuncak = predatorPuncak.Sum(p => p.Populasi);
+        int totalPemangsa = pemangsa.Sum(p => p.Populasi);
 
-        int dampakMakanan;
-        if (totalMangsa == 0)
-        {
-            dampakMakanan = -3; // Kelaparan berat jika mangsa habis
-        }
-        else if (totalMangsa >= Populasi * 12)
-        {
-            dampakMakanan = 1;  // Mangsa melimpah, populasi naik perlahan
-        }
-        else
-        {
-            dampakMakanan = -1; // Mangsa mulai menipis
-        }
+        if (mangsa.Count > 0 && totalMangsa == 0) return -2;
+        if (totalPemangsa > Populasi) return -2;
+        if (totalPemangsa >= 3) return -2;
+        if (totalMangsa < Populasi) return -1;
+        if (totalMangsa >= Populasi * 2 && totalPemangsa == 0) return 1;
+        return 0;
+    }
 
-        int dimakanPredatorPuncak = (int)Math.Ceiling(totalPredatorPuncak * 0.5);
-
-        return dampakMakanan - dimakanPredatorPuncak;
+    public override Organisme Clone()
+    {
+        return new Karnivora(Nama, Populasi, _daftarJenisMakanan, BisaDipilih, RasioKonsumsi, LangkahPerubahan);
     }
 }
