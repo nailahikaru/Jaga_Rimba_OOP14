@@ -23,11 +23,12 @@ public class UcLayarHasil : UserControl
 
         Misi? misi = manajer.MisiAktif;
         bool berhasil = bintang > 0;
-        Color warnaKotak = Color.FromArgb(220, 255, 255, 255);
+        Color warnaKotak = Color.FromArgb(228, 255, 255, 255);
 
-        int nomorLevel = misi == null
-            ? 1
-            : manajer.DaftarLevel.FirstOrDefault(l => l.DaftarMisi.Any(m => m.IdMisi == misi.IdMisi))?.NomorLevel ?? 1;
+        Level? levelSaatIni = misi == null
+            ? null
+            : manajer.DaftarLevel.FirstOrDefault(l => l.DaftarMisi.Any(m => m.IdMisi == misi.IdMisi));
+        int nomorLevel = levelSaatIni?.NomorLevel ?? 1;
 
         string jalurKarakter = Path.Combine(folderAssets, $"karakter_hasil{nomorLevel}.png");
         if (File.Exists(jalurKarakter))
@@ -42,8 +43,8 @@ public class UcLayarHasil : UserControl
             Font = new Font("Segoe UI", 28, FontStyle.Bold),
             ForeColor = berhasil ? Color.FromArgb(34, 115, 58) : Color.FromArgb(185, 45, 45),
             BackColor = warnaKotak,
-            Size = new Size(520, 62),
-            Location = new Point(423, yStatus),
+            Size = new Size(560, 62),
+            Location = new Point(403, yStatus),
             TextAlign = ContentAlignment.MiddleCenter
         };
 
@@ -68,8 +69,8 @@ public class UcLayarHasil : UserControl
             Font = new Font("Segoe UI", 20, FontStyle.Bold),
             ForeColor = Color.FromArgb(212, 145, 18),
             BackColor = warnaKotak,
-            Size = new Size(520, 54),
-            Location = new Point(423, yBintang),
+            Size = new Size(560, 54),
+            Location = new Point(403, yBintang),
             TextAlign = ContentAlignment.MiddleCenter
         };
 
@@ -83,7 +84,7 @@ public class UcLayarHasil : UserControl
         var lblEval = new Label
         {
             Text = teksEval,
-            Font = new Font("Segoe UI", 15, FontStyle.Regular),
+            Font = new Font("Segoe UI", 14.5f, FontStyle.Regular),
             ForeColor = Color.FromArgb(30, 45, 35),
             BackColor = warnaKotak,
             Padding = new Padding(18, 12, 18, 12),
@@ -92,13 +93,20 @@ public class UcLayarHasil : UserControl
             TextAlign = ContentAlignment.MiddleCenter
         };
 
+        // Cari misi berikutnya jika misi saat ini berhasil
+        (Level LevelTarget, Misi MisiTarget)? berikutnya = berhasil
+            ? CariMisiBerikutnya(manajer, misi)
+            : null;
+
         int yTombol = _gambarKarakter != null ? 490 : 425;
+        bool adaTombolNext = berikutnya != null;
+
         var btnUlangi = new Button
         {
             Text = "ULANGI MISI",
-            Font = new Font("Segoe UI", 14, FontStyle.Bold),
-            Size = new Size(240, 55),
-            Location = new Point(398, yTombol),
+            Font = new Font("Segoe UI", 13, FontStyle.Bold),
+            Size = new Size(adaTombolNext ? 220 : 240, 55),
+            Location = new Point(adaTombolNext ? 283 : 398, yTombol),
             BackColor = Color.White,
             ForeColor = Color.FromArgb(30, 45, 35)
         };
@@ -114,16 +122,66 @@ public class UcLayarHasil : UserControl
         var btnPilihLevel = new Button
         {
             Text = "KEMBALI KE PILIH LEVEL",
-            Font = new Font("Segoe UI", 14, FontStyle.Bold),
-            Size = new Size(310, 55),
-            Location = new Point(658, yTombol),
-            BackColor = Color.FromArgb(46, 125, 50),
-            ForeColor = Color.White,
+            Font = new Font("Segoe UI", 13, FontStyle.Bold),
+            Size = new Size(adaTombolNext ? 290 : 310, 55),
+            Location = new Point(adaTombolNext ? 523 : 658, yTombol),
+            BackColor = adaTombolNext ? Color.FromArgb(236, 244, 238) : Color.FromArgb(46, 125, 50),
+            ForeColor = adaTombolNext ? Color.FromArgb(30, 45, 35) : Color.White,
             FlatStyle = FlatStyle.Flat
         };
         btnPilihLevel.Click += (_, _) => formUtama.TampilkanLayar(new UcPilihLevel(formUtama, manajer));
 
         Controls.AddRange(new Control[] { lblStatus, lblBintang, lblEval, btnUlangi, btnPilihLevel });
+
+        if (berikutnya != null)
+        {
+            var (levelNext, misiNext) = berikutnya.Value;
+            var btnNext = new Button
+            {
+                Text = "MISI BERIKUTNYA →",
+                Font = new Font("Segoe UI", 13, FontStyle.Bold),
+                Size = new Size(250, 55),
+                Location = new Point(833, yTombol),
+                BackColor = Color.FromArgb(46, 125, 50),
+                ForeColor = Color.White,
+                FlatStyle = FlatStyle.Flat
+            };
+            btnNext.Click += (_, _) =>
+            {
+                manajer.PilihLevel(levelNext.NomorLevel);
+                manajer.MulaiMisi(misiNext);
+                formUtama.TampilkanLayar(new UcLayarMisi(formUtama, manajer));
+            };
+            Controls.Add(btnNext);
+        }
+    }
+
+    private static (Level LevelTarget, Misi MisiTarget)? CariMisiBerikutnya(ManajerPermainan manajer, Misi? misiSekarang)
+    {
+        if (misiSekarang == null) return null;
+
+        for (int i = 0; i < manajer.DaftarLevel.Count; i++)
+        {
+            Level lvl = manajer.DaftarLevel[i];
+            int idxMisi = lvl.DaftarMisi.FindIndex(m => m.IdMisi == misiSekarang.IdMisi);
+            if (idxMisi < 0) continue;
+
+            if (idxMisi + 1 < lvl.DaftarMisi.Count)
+            {
+                return (lvl, lvl.DaftarMisi[idxMisi + 1]);
+            }
+
+            if (i + 1 < manajer.DaftarLevel.Count)
+            {
+                Level lvlBerikut = manajer.DaftarLevel[i + 1];
+                if (manajer.Progres.TotalBintang >= lvlBerikut.BintangSyaratBuka && lvlBerikut.DaftarMisi.Count > 0)
+                {
+                    return (lvlBerikut, lvlBerikut.DaftarMisi[0]);
+                }
+            }
+        }
+
+        return null;
     }
 
     protected override void Dispose(bool disposing)

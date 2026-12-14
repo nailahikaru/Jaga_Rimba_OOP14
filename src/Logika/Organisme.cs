@@ -2,79 +2,54 @@ namespace Logika;
 
 public abstract class Organisme
 {
-    private readonly string _nama;
-    private readonly string _jenisMakanan;
+    private string _nama = string.Empty;
     private int _populasi;
-    private bool _bisaDipilih;
 
-    // Constructor chaining (: this) -> memenuhi syarat K5
-    protected Organisme(string nama, string jenisMakanan, int populasiAwal)
-        : this(nama, jenisMakanan, populasiAwal, true)
+    public string Nama
     {
-    }
-
-    protected Organisme(string nama, string jenisMakanan, int populasiAwal, bool bisaDipilih)
-    {
-        if (string.IsNullOrWhiteSpace(nama))
-            throw new ArgumentException("Nama organisme tidak boleh kosong.", nameof(nama));
-
-        if (string.IsNullOrWhiteSpace(jenisMakanan))
-            throw new ArgumentException("Jenis makanan tidak boleh kosong.", nameof(jenisMakanan));
-
-        if (populasiAwal < 0)
-            throw new ArgumentOutOfRangeException(nameof(populasiAwal), "Populasi awal tidak boleh negatif.");
-
-        _nama = nama;
-        _jenisMakanan = jenisMakanan;
-        _populasi = populasiAwal;
-        _bisaDipilih = bisaDipilih;
-    }
-
-    public string Nama => _nama;
-    public string JenisMakanan => _jenisMakanan;
-
-    // Enkapsulasi dengan private set -> memenuhi syarat K1
-    public int Populasi
-    {
-        get => _populasi;
+        get => _nama;
         private set
         {
-            if (value < 0)
-                throw new ArgumentOutOfRangeException(nameof(value), "Populasi tidak boleh bernilai negatif.");
-            _populasi = value;
+            if (string.IsNullOrWhiteSpace(value))
+                throw new ArgumentException("Nama organisme tidak boleh kosong.", nameof(value));
+            _nama = value.Trim();
         }
     }
 
-    public bool BisaDipilih
+    public int Populasi
     {
-        get => _bisaDipilih;
-        private set => _bisaDipilih = value;
+        get => _populasi;
+        private set => _populasi = Math.Max(0, value);
     }
+
+    public bool BisaDipilih { get; }
+    public int RasioKonsumsi { get; }
+    public int LangkahPerubahan { get; }
 
     public abstract string PeranTrofik { get; }
+    public abstract string JenisMakanan { get; }
 
-    // Dipakai oleh AksiEkosistem (bagian Naila) dan Ekosistem untuk mengubah populasi secara aman
-    public void UbahPopulasi(int selisih)
+    protected Organisme(
+        string nama,
+        int populasiAwal,
+        bool bisaDipilih,
+        int rasioKonsumsi = 1,
+        int langkahPerubahan = 1)
     {
-        int hasil = _populasi + selisih;
-        Populasi = hasil < 0 ? 0 : hasil;
+        Nama = nama;
+        Populasi = populasiAwal;
+        BisaDipilih = bisaDipilih;
+        RasioKonsumsi = Math.Max(1, rasioKonsumsi);
+        LangkahPerubahan = Math.Max(1, langkahPerubahan);
     }
 
-    public void AturPopulasi(int populasiBaru)
+    public void UbahPopulasi(int perubahan)
     {
-        Populasi = populasiBaru;
+        Populasi = Math.Max(0, Populasi + perubahan);
     }
 
-    public void AturBisaDipilih(bool status)
-    {
-        BisaDipilih = status;
-    }
-
-    // Method polimorfik yang wajib di-override kelas turunan (K3 & K4)
     public abstract int HitungDampakSiklus(Ekosistem ekosistem);
+    public abstract Organisme Clone();
 
-    public override string ToString()
-    {
-        return $"{Nama} ({PeranTrofik} - {JenisMakanan}) | Populasi: {Populasi}";
-    }
+    public override string ToString() => $"{Nama} ({PeranTrofik}) - Populasi: {Populasi}";
 }

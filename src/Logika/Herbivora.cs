@@ -2,32 +2,58 @@ namespace Logika;
 
 public class Herbivora : Organisme
 {
-    public Herbivora(string nama, string jenisMakanan, int populasiAwal)
-        : base(nama, jenisMakanan, populasiAwal, true)
-    {
-    }
+    private readonly List<string> _daftarJenisMakanan;
 
-    public Herbivora(string nama, string jenisMakanan, int populasiAwal, bool bisaDipilih)
-        : base(nama, jenisMakanan, populasiAwal, bisaDipilih)
-    {
-    }
+    public override string PeranTrofik => "Konsumen I (Herbivora)";
+    public override string JenisMakanan => _daftarJenisMakanan.Count == 0
+        ? "Tumbuhan"
+        : string.Join(", ", _daftarJenisMakanan);
 
-    public override string PeranTrofik => "Herbivora (Konsumen I)";
+    public IReadOnlyList<string> DaftarJenisMakanan => _daftarJenisMakanan.AsReadOnly();
+
+    public Herbivora(
+        string nama,
+        int populasiAwal,
+        IEnumerable<string> daftarJenisMakanan,
+        bool bisaDipilih,
+        int rasioKonsumsi = 1,
+        int langkahPerubahan = 1)
+        : base(nama, populasiAwal, bisaDipilih, rasioKonsumsi, langkahPerubahan)
+    {
+        _daftarJenisMakanan = daftarJenisMakanan?
+            .Where(m => !string.IsNullOrWhiteSpace(m))
+            .Select(m => m.Trim())
+            .ToList() ?? new List<string>();
+    }
 
     public override int HitungDampakSiklus(Ekosistem ekosistem)
     {
-        IReadOnlyList<Organisme> makanan = ekosistem.AmbilDaftarMangsa(Nama);
-        IReadOnlyList<Organisme> pemangsa = ekosistem.AmbilDaftarPemangsa(Nama);
+        if (ekosistem == null) throw new ArgumentNullException(nameof(ekosistem));
 
-        int totalTumbuhan = makanan.Sum(m => m.Populasi);
-        int totalPredator = pemangsa.Sum(p => p.Populasi);
+        var mangsa = ekosistem.AmbilDaftarMangsa(Nama);
+        var pemangsa = ekosistem.AmbilDaftarPemangsa(Nama);
 
-        // Jika tumbuhan mencukupi kebutuhan populasi saat ini, herbivora berkembang biak
-        int dampakMakanan = totalTumbuhan >= Populasi * 0.2 ? 20 : -35;
+        int totalMangsa = mangsa.Sum(m => m.Populasi);
+        int totalPemangsa = pemangsa.Sum(p => p.Populasi);
 
-        // Setiap predator memangsa sejumlah herbivora per siklus
-        int dimakanPredator = totalPredator * 15;
+        if (mangsa.Count > 0 && totalMangsa == 0) return -2;
 
-        return dampakMakanan - dimakanPredator;
+        // 1. Jika makanan melimpah (>= 2x populasi) dan pemangsa tidak melebihi populasi, herbivora tumbuh (+1)
+        if (totalMangsa >= Populasi * 2 && totalPemangsa <= Populasi) return 1;
+
+        // 2. Hanya turun drastis (-2) jika pemangsa LEBIH BANYAK dari herbivora (>)
+        if (totalPemangsa > Populasi) return -2;
+
+        // 3. Jika pemangsa cukup banyak (>= 3) dan makanan pas-pasan, populasi tertekan (-2)
+        if (totalPemangsa >= 3 && totalMangsa <= Populasi) return -2;
+
+        if (totalMangsa > Populasi) return 1;
+        if (totalMangsa < Populasi) return -1;
+        return 0;
+    }
+
+    public override Organisme Clone()
+    {
+        return new Herbivora(Nama, Populasi, _daftarJenisMakanan, BisaDipilih, RasioKonsumsi, LangkahPerubahan);
     }
 }
