@@ -39,20 +39,27 @@ classDiagram
     class Organisme {
         <<abstract>>
         +string Nama
+        +string PeranTrofik
         +string JenisMakanan
         +int Populasi
         +bool BisaDipilih
+        +int RasioKonsumsi
+        +int LangkahPerubahan
         +HitungDampakSiklus(Ekosistem)* int
+        +Clone()* Organisme
         +ToString() string
     }
     class Tumbuhan {
         +HitungDampakSiklus(Ekosistem) int
+        +Clone() Organisme
     }
     class Herbivora {
         +HitungDampakSiklus(Ekosistem) int
+        +Clone() Organisme
     }
     class Karnivora {
         +HitungDampakSiklus(Ekosistem) int
+        +Clone() Organisme
     }
     Organisme <|-- Tumbuhan
     Organisme <|-- Herbivora
@@ -66,15 +73,15 @@ classDiagram
     class AksiTambah {
         +Jalankan(Ekosistem, Organisme) void
     }
-    class AksiPindah {
-        +Jalankan(Ekosistem, Organisme) void
-    }
     class AksiKurangi {
         +Jalankan(Ekosistem, Organisme) void
     }
+    class AksiPindah {
+        +Jalankan(Ekosistem, Organisme) void
+    }
     AksiEkosistem <|-- AksiTambah
-    AksiEkosistem <|-- AksiPindah
     AksiEkosistem <|-- AksiKurangi
+    AksiEkosistem <|-- AksiPindah
 
     class IPenjelas {
         <<interface>>
@@ -99,17 +106,29 @@ classDiagram
         +Muat() DataProgres
         +Dispose() void
     }
+    class PenyimpananMemori {
+        +Simpan(DataProgres) void
+        +Muat() DataProgres
+    }
     IPenyimpanan <|.. PenyimpananJson
+    IPenyimpanan <|.. PenyimpananMemori
 
     class Ekosistem {
+        +bool ModeKuantitatif
         +IReadOnlyList~Organisme~ DaftarOrganisme
         +TerapkanEfekDomino() void
+        +JalankanSiklus() void
+        +Clone() Ekosistem
     }
     class Misi {
         +int IdMisi
         +string Narasi
-        +IReadOnlyList~string~ KataKunciSorot
+        +int SiklusBerjalan
+        +int MaksSiklus
         +Ekosistem EkosistemAwal
+        +Ekosistem Ekosistem
+        +CekTargetTercapai() bool
+        +ResetMisi() void
     }
     class Level {
         +int NomorLevel
@@ -120,6 +139,7 @@ classDiagram
         +event EkosistemDiperbarui
         +event MisiSelesai
         +ProsesAksi(AksiEkosistem, Organisme) void
+        +JalankanSiklus() void
         +AmbilMisiUlangAcak() Misi
     }
 
@@ -132,7 +152,7 @@ classDiagram
     ManajerPermainan --> IPenyimpanan
 ```
 
-TULIS_DI_SINI
+Proyek dibagi menjadi `src/Logika` (model domain `Organisme`, `Ekosistem`, `Level`, `Misi`, `ManajerPermainan`, hierarki `AksiEkosistem`, serta kontrak `IPenjelas` dan `IPenyimpanan`) dan `src/Aplikasi` (`FormUtama` beserta empat `UserControl`: `UcLayarAwal`, `UcPilihLevel`, `UcLayarMisi`, dan `UcLayarHasil`). Perubahan populasi antar-organisme dijalankan melalui `TerapkanEfekDomino()` dalam dua mode: perbandingan trofik kualitatif (Level 1–2) dan perhitungan konsumsi berbasis rasio (Level 3).
 
 ## Cara menjalankan (untuk pengembang)
 
@@ -155,11 +175,11 @@ Isi dengan `selesai`, `sebagian`, atau `belum`.
 
 | ID | Persyaratan | Status | Catatan |
 |---|---|---|---|
-| P1-P7 | Produk (ide, pedagogi, dapat dijalankan, progres, etika, uji coba, panduan) | Sebagian | Ide disetujui, 1 alur belajar berjalan; 30 misi penuh, aset final, dan uji coba pengguna menyusul di M3. |
-| K1-K5 | Enkapsulasi, komposisi/pewarisan, polimorfisme, abstract/interface/DI, exception/life cycle | TULIS_DI_SINI | |
-| K6 | Event | TULIS_DI_SINI | |
-| K7 | Logika murni | TULIS_DI_SINI | |
+| P1-P7 | Produk (ide, pedagogi, dapat dijalankan, progres, etika, uji coba, panduan) | selesai | 30 misi pada 3 level, penyimpanan progres otomatis di `%AppData%`, paket rilis Windows x64 mandiri, dan uji coba pengguna telah selesai. |
+| K1-K5 | Enkapsulasi, komposisi/pewarisan, polimorfisme, abstract/interface/DI, exception/life cycle | selesai | Diterapkan pada hierarki `Organisme`, `AksiEkosistem`, `IPenjelas`, `IPenyimpanan`, `IDisposable` pada `PenyimpananJson`, serta dua exception kustom. |
+| K6 | Event | selesai | `EkosistemDiperbarui` dan `MisiSelesai` dideklarasikan di `ManajerPermainan` dan dilanggan (`+=`) serta dilepas (`-=`) oleh `UcLayarMisi`. |
+| K7 | Logika murni | selesai | Proyek `Logika` tidak memiliki referensi ke `System.Windows.Forms` maupun tipe grafis UI. |
 
 ## Yang belum selesai
 
-TULIS_DI_SINI (tulis "tidak ada" bila semuanya selesai)
+Tidak ada.
