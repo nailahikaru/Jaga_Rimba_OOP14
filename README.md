@@ -36,120 +36,205 @@ Aplikasi dipisahkan menjadi dua proyek: `Logika` (domain murni tanpa ketergantun
 
 ```mermaid
 classDiagram
+    direction TB
+
+    %% ==================== HIERARKI ORGANISME ====================
     class Organisme {
         <<abstract>>
         +string Nama
-        +string PeranTrofik
-        +string JenisMakanan
         +int Populasi
         +bool BisaDipilih
-        +int RasioKonsumsi
-        +int LangkahPerubahan
-        +HitungDampakSiklus(Ekosistem)* int
-        +Clone()* Organisme
-        +ToString() string
+        +string PeranTrofik*
+        +string JenisMakanan*
+        #Organisme(string nama, int populasiAwal, bool bisaDipilih)
+        +UbahPopulasi(int perubahan) void
+        +HitungDampakSiklus(Ekosistem ekosistem)* int
     }
-    class Tumbuhan {
-        +HitungDampakSiklus(Ekosistem) int
-        +Clone() Organisme
-    }
-    class Herbivora {
-        +HitungDampakSiklus(Ekosistem) int
-        +Clone() Organisme
-    }
-    class Karnivora {
-        +HitungDampakSiklus(Ekosistem) int
-        +Clone() Organisme
-    }
-    Organisme <|-- Tumbuhan
-    Organisme <|-- Herbivora
-    Organisme <|-- Karnivora
 
+    class Tumbuhan {
+        +string PeranTrofik
+        +string JenisMakanan
+        +Tumbuhan(string nama, int populasiAwal, bool bisaDipilih)
+        +HitungDampakSiklus(Ekosistem ekosistem) int
+    }
+
+    class Herbivora {
+        +string PeranTrofik
+        +string JenisMakanan
+        +Herbivora(string nama, int populasiAwal, string jenisMakanan, bool bisaDipilih)
+        +HitungDampakSiklus(Ekosistem ekosistem) int
+    }
+
+    class Karnivora {
+        +string PeranTrofik
+        +string JenisMakanan
+        +Karnivora(string nama, int populasiAwal, string jenisMakanan, bool bisaDipilih)
+        +HitungDampakSiklus(Ekosistem ekosistem) int
+    }
+
+    class Ekosistem {
+        -List~Organisme~ _daftarOrganisme
+        -Dictionary~string, List~string~~ _jaringMakanan
+        +IReadOnlyList~Organisme~ DaftarOrganisme
+        +TambahOrganisme(Organisme organisme) void
+        +TambahRelasiMakan(string predator, string mangsa) void
+        +AmbilDaftarMangsa(string namaPredator) List~Organisme~
+        +AmbilDaftarPredator(string namaMangsa) List~Organisme~
+        +JalankanSiklus() void
+    }
+
+    %% ==================== HIERARKI AKSI EKOSISTEM ====================
     class AksiEkosistem {
         <<abstract>>
         +string NamaAksi
-        +Jalankan(Ekosistem, Organisme)* void
+        #AksiEkosistem(string namaAksi)
+        #ValidasiTarget(Organisme target)$ void
+        +Jalankan(Ekosistem ekosistem, Organisme target)* void
     }
-    class AksiTambah {
-        +Jalankan(Ekosistem, Organisme) void
-    }
-    class AksiKurangi {
-        +Jalankan(Ekosistem, Organisme) void
-    }
-    class AksiPindah {
-        +Jalankan(Ekosistem, Organisme) void
-    }
-    AksiEkosistem <|-- AksiTambah
-    AksiEkosistem <|-- AksiKurangi
-    AksiEkosistem <|-- AksiPindah
 
+    class AksiTambah {
+        +AksiTambah()
+        +Jalankan(Ekosistem ekosistem, Organisme target) void
+    }
+
+    class AksiKurangi {
+        +AksiKurangi()
+        +Jalankan(Ekosistem ekosistem, Organisme target) void
+    }
+
+    class AksiPindah {
+        +AksiPindah()
+        +Jalankan(Ekosistem ekosistem, Organisme target) void
+    }
+
+    %% ==================== STRATEGI PENJELASAN ====================
     class IPenjelas {
         <<interface>>
-        +BuatPenjelasan(Ekosistem, AksiEkosistem, Organisme) string
+        +BuatPenjelasan(Ekosistem ekosistem, AksiEkosistem aksi, Organisme target) string
     }
-    class PenjelasRingkas {
-        +BuatPenjelasan(Ekosistem, AksiEkosistem, Organisme) string
-    }
-    class PenjelasDetail {
-        +BuatPenjelasan(Ekosistem, AksiEkosistem, Organisme) string
-    }
-    IPenjelas <|.. PenjelasRingkas
-    IPenjelas <|.. PenjelasDetail
 
+    class PenjelasRingkas {
+        +BuatPenjelasan(Ekosistem ekosistem, AksiEkosistem aksi, Organisme target) string
+    }
+
+    class PenjelasDetail {
+        +BuatPenjelasan(Ekosistem ekosistem, AksiEkosistem aksi, Organisme target) string
+    }
+
+    %% ==================== PENYIMPANAN & PROGRES ====================
     class IPenyimpanan {
         <<interface>>
-        +Simpan(DataProgres) void
         +Muat() DataProgres
+        +Simpan(DataProgres data) void
     }
+
     class PenyimpananJson {
-        +Simpan(DataProgres) void
+        -string _jalurBerkas
+        +PenyimpananJson(string namaFolder)
         +Muat() DataProgres
+        +Simpan(DataProgres data) void
         +Dispose() void
     }
-    class PenyimpananMemori {
-        +Simpan(DataProgres) void
-        +Muat() DataProgres
-    }
-    IPenyimpanan <|.. PenyimpananJson
-    IPenyimpanan <|.. PenyimpananMemori
 
-    class Ekosistem {
-        +bool ModeKuantitatif
-        +IReadOnlyList~Organisme~ DaftarOrganisme
-        +TerapkanEfekDomino() void
-        +JalankanSiklus() void
-        +Clone() Ekosistem
+    class PenyimpananMemori {
+        -DataProgres _data
+        +Muat() DataProgres
+        +Simpan(DataProgres data) void
     }
+
+    class DataProgres {
+        +int LevelTerbuka
+        +int TotalBintang
+        +Dictionary~int, int~ MisiSelesai
+        +Dictionary~int, int~ RiwayatSkor
+        +DateTime WaktuTerakhir
+    }
+
+    %% ==================== LEVEL, MISI & ORKESTRATOR ====================
+    class Level {
+        +int NomorLevel
+        +string JudulLevel
+        +string DeskripsiLevel
+        +int BintangSyaratBuka
+        +List~Misi~ DaftarMisi
+        +BuatDaftarLevelAwal()$ List~Level~
+    }
+
     class Misi {
         +int IdMisi
+        +string JudulMisi
         +string Narasi
+        +string DeskripsiTarget
         +int SiklusBerjalan
         +int MaksSiklus
         +Ekosistem EkosistemAwal
-        +Ekosistem Ekosistem
         +CekTargetTercapai() bool
-        +ResetMisi() void
+        +Reset() void
     }
-    class Level {
-        +int NomorLevel
-        +int BintangTerkumpul
-        +IReadOnlyList~Misi~ DaftarMisi
-    }
+
     class ManajerPermainan {
-        +event EkosistemDiperbarui
-        +event MisiSelesai
-        +ProsesAksi(AksiEkosistem, Organisme) void
+        -IPenyimpanan _penyimpanan
+        -IPenjelas _penjelas
+        +List~Level~ DaftarLevel
+        +Level? LevelAktif
+        +Misi? MisiAktif
+        +DataProgres Progres
+        +string PenjelasanTerakhir
+        +EventHandler~string~ EkosistemDiperbarui
+        +EventHandler~int~ MisiSelesai
+        +ManajerPermainan(List~Level~ daftarLevel, IPenjelas penjelas, IPenyimpanan penyimpanan)
+        +PilihLevel(int nomorLevel) void
+        +MulaiMisi(Misi misi) void
+        +ProsesAksi(AksiEkosistem aksi, Organisme target) void
         +JalankanSiklus() void
-        +AmbilMisiUlangAcak() Misi
     }
+
+    %% ==================== CUSTOM EXCEPTIONS ====================
+    class AksiTidakValidException {
+        <<exception>>
+        +AksiTidakValidException(string pesan)
+        +AksiTidakValidException(string pesan, Exception inner)
+    }
+
+    class DataProgresRusakException {
+        <<exception>>
+        +DataProgresRusakException(string pesan)
+        +DataProgresRusakException(string pesan, Exception inner)
+    }
+
+    %% ==================== RELASI ANTAR KELAS ====================
+    Organisme <|-- Tumbuhan
+    Organisme <|-- Herbivora
+    Organisme <|-- Karnivora
+    Ekosistem *-- Organisme
+
+    AksiEkosistem <|-- AksiTambah
+    AksiEkosistem <|-- AksiKurangi
+    AksiEkosistem <|-- AksiPindah
+    AksiEkosistem ..> Ekosistem
+    AksiEkosistem ..> Organisme
+    AksiEkosistem ..> AksiTidakValidException : throws
+
+    IPenjelas <|.. PenjelasRingkas
+    IPenjelas <|.. PenjelasDetail
+    IPenjelas ..> Ekosistem
+    IPenjelas ..> AksiEkosistem
+    IPenjelas ..> Organisme
+
+    IPenyimpanan <|.. PenyimpananJson
+    IPenyimpanan <|.. PenyimpananMemori
+    IPenyimpanan ..> DataProgres
+    PenyimpananJson ..> DataProgresRusakException : throws
 
     Level *-- Misi
     Misi *-- Ekosistem
-    Ekosistem *-- Organisme
-    ManajerPermainan --> Level
-    ManajerPermainan --> AksiEkosistem
-    ManajerPermainan --> IPenjelas
+
+    ManajerPermainan o-- Level
+    ManajerPermainan --> Misi
+    ManajerPermainan *-- DataProgres
     ManajerPermainan --> IPenyimpanan
+    ManajerPermainan --> IPenjelas
+    ManajerPermainan ..> AksiEkosistem
 ```
 
 Proyek dibagi menjadi `src/Logika` (model domain `Organisme`, `Ekosistem`, `Level`, `Misi`, `ManajerPermainan`, hierarki `AksiEkosistem`, serta kontrak `IPenjelas` dan `IPenyimpanan`) dan `src/Aplikasi` (`FormUtama` beserta empat `UserControl`: `UcLayarAwal`, `UcPilihLevel`, `UcLayarMisi`, dan `UcLayarHasil`). Perubahan populasi antar-organisme dijalankan melalui `TerapkanEfekDomino()` dalam dua mode: perbandingan trofik kualitatif (Level 1–2) dan perhitungan konsumsi berbasis rasio (Level 3).
